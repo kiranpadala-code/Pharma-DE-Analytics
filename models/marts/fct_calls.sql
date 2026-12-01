@@ -1,0 +1,21 @@
+SELECT
+    call_id,
+    hcp_sk,
+    account_sk,
+    rep_sk,
+    product_id,
+    territory_id,
+    TO_NUMBER(TO_CHAR(call_date, 'YYYYMMDD')) AS date_key,
+    call_date,
+    call_type,
+    call_channel,
+    call_outcome,
+    primary_message,
+    was_sampled,
+    was_detailed,
+    call_duration_min,
+    call_rank_in_month,
+    next_call_planned_date,
+    is_compliant_call,
+    call_notes
+FROM {{ ref('int_calls__enriched') }}

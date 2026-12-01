@@ -302,3 +302,362 @@ models:
         description: Indicates the last day of a calendar month.
         data_tests:
           - not_null
+
+  - name: fct_xponent
+    description: >
+      Monthly prescription activity fact table enriched with
+      historically accurate dimension keys.
+      Grain is one HCP, product and reporting month combination.
+
+    columns:
+      - name: rx_id
+        description: Unique prescription aggregate record identifier.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: hcp_sk
+        description: Foreign key to the historical HCP dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_hcp')
+                field: hcp_sk
+
+      - name: account_sk
+        description: Foreign key to the historical account dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_account')
+                field: account_sk
+
+      - name: product_id
+        description: Foreign key to the product dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+
+      - name: territory_id
+        description: Foreign key to the territory dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_territory')
+                field: territory_id
+
+      - name: date_key
+        description: Foreign key to the date dimension representing the reporting month's first day.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: period_month
+        description: Prescription reporting month.
+        data_tests:
+          - not_null
+
+      - name: trx_count
+        description: Total prescription count.
+        data_tests:
+          - not_null
+
+      - name: nrx_count
+        description: New prescription count.
+        data_tests:
+          - not_null
+
+      - name: refill_count
+        description: Refill prescription count.
+        data_tests:
+          - not_null
+
+      - name: trx_change_vs_prior_month
+        description: Absolute change in total prescriptions compared with the immediately preceding month.
+
+      - name: market_trx
+        description: Total prescriptions within the relevant competitive market.
+        data_tests:
+          - not_null
+
+      - name: market_share_pct
+        description: Product market share percentage. Non-additive measure.
+        data_tests:
+          - not_null
+
+      - name: days_supply_avg
+        description: Average days of medication supply. Non-additive measure.
+        data_tests:
+          - not_null
+
+      - name: channel
+        description: Prescription dispensing channel.
+        data_tests:
+          - not_null
+
+      - name: payer_type
+        description: Payer category associated with prescription activity.
+        data_tests:
+          - not_null
+
+      - name: formulary_status_at_time
+        description: Formulary status during the reporting period.
+        data_tests:
+          - not_null
+
+  - name: fct_calls
+    description: >
+      Sales representative interactions with healthcare professionals,
+      enriched with historically accurate dimension keys.
+      Grain is one row per call.
+
+    columns:
+      - name: call_id
+        description: Unique call interaction identifier.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: hcp_sk
+        description: Foreign key to the historical HCP dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_hcp')
+                field: hcp_sk
+
+      - name: account_sk
+        description: Foreign key to the historical account dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_account')
+                field: account_sk
+
+      - name: rep_sk
+        description: Foreign key to the historical roster dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_roster')
+                field: rep_sk
+
+      - name: product_id
+        description: Foreign key to the primary product discussed.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+
+      - name: territory_id
+        description: Foreign key to the territory dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_territory')
+                field: territory_id
+
+      - name: date_key
+        description: Foreign key to the date dimension representing the call date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: call_date
+        description: Date of the call interaction.
+        data_tests:
+          - not_null
+
+      - name: call_type
+        description: Type of sales interaction.
+        data_tests:
+          - not_null
+
+      - name: call_channel
+        description: Communication channel used for the interaction.
+        data_tests:
+          - not_null
+
+      - name: call_outcome
+        description: Outcome of the call interaction.
+        data_tests:
+          - not_null
+
+      - name: primary_message
+        description: Primary promotional message communicated.
+        data_tests:
+          - not_null
+
+      - name: was_sampled
+        description: Indicates whether product samples were distributed.
+        data_tests:
+          - not_null
+
+      - name: was_detailed
+        description: Indicates whether product detailing occurred.
+        data_tests:
+          - not_null
+
+      - name: call_duration_min
+        description: Duration of the call in minutes.
+        data_tests:
+          - not_null
+
+      - name: call_rank_in_month
+        description: Sequential rank of the call within the month.
+        data_tests:
+          - not_null
+
+      - name: next_call_planned_date
+        description: Planned date of the next interaction, when available.
+
+      - name: is_compliant_call
+        description: Indicates whether the call meets compliance requirements.
+        data_tests:
+          - not_null
+
+      - name: call_notes
+        description: Optional notes recorded during the interaction.
+
+  - name: fct_samples
+    description: >
+      Pharmaceutical sample distribution transactions enriched
+      with historically accurate dimension keys.
+      Grain is one row per sample distribution record.
+
+    columns:
+      - name: sample_id
+        description: Unique sample distribution identifier.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: hcp_sk
+        description: Foreign key to the historical HCP dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_hcp')
+                field: hcp_sk
+
+      - name: account_sk
+        description: Foreign key to the historical account dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_account')
+                field: account_sk
+
+      - name: rep_sk
+        description: Foreign key to the historical roster dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_roster')
+                field: rep_sk
+
+      - name: product_id
+        description: Foreign key to the sampled product.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+
+      - name: territory_id
+        description: Foreign key to the territory dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_territory')
+                field: territory_id
+
+      - name: date_key
+        description: Foreign key to the date dimension representing the sample date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: call_id
+        description: Optional reference to the associated call transaction.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fct_calls')
+                field: call_id
+
+      - name: sample_date
+        description: Date of sample distribution.
+        data_tests:
+          - not_null
+
+      - name: qty_dropped
+        description: Quantity of sample units distributed.
+        data_tests:
+          - not_null
+
+      - name: sample_unit_type
+        description: Unit of measurement for the distributed sample.
+        data_tests:
+          - not_null
+
+      - name: lot_number
+        description: Manufacturing lot identifier of the distributed sample.
+        data_tests:
+          - not_null
+
+      - name: expiry_date
+        description: Expiration date of the distributed sample.
+        data_tests:
+          - not_null
+
+      - name: strength_sampled
+        description: Dosage strength of the distributed sample.
+        data_tests:
+          - not_null
+
+      - name: sample_request_type
+        description: Business reason for sample distribution.
+        data_tests:
+          - not_null
+
+      - name: was_signature_captured
+        description: Indicates whether a recipient signature was captured.
+        data_tests:
+          - not_null
+
+      - name: signature_method
+        description: Method used to capture the recipient signature.
+        data_tests:
+          - not_null
+
+      - name: sample_program
+        description: Sampling program associated with the distribution.
+        data_tests:
+          - not_null

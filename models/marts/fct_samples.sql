@@ -1,0 +1,20 @@
+SELECT
+    sample_id,
+    hcp_sk,
+    account_sk,
+    rep_sk,
+    product_id,
+    territory_id,
+    TO_NUMBER(TO_CHAR(sample_date, 'YYYYMMDD')) AS date_key,
+    call_id,
+    sample_date,
+    qty_dropped,
+    sample_unit_type,
+    lot_number,
+    expiry_date,
+    strength_sampled,
+    sample_request_type,
+    was_signature_captured,
+    signature_method,
+    sample_program
+FROM {{ ref('int_samples__enriched') }}
