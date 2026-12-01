@@ -661,3 +661,54 @@ models:
         description: Sampling program associated with the distribution.
         data_tests:
           - not_null
+
+  - name: bridge_call_product
+    description: >
+      Bridge table resolving the many-to-many relationship between
+      sales calls and discussed products.
+      Grain is one call and product combination.
+
+    columns:
+      - name: call_id
+        description: Foreign key to the call fact table.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_calls')
+                field: call_id
+
+      - name: product_id
+        description: Foreign key to the product dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+
+      - name: is_primary_product
+        description: Indicates whether the product was the primary product discussed.
+        data_tests:
+          - not_null
+
+  - name: bridge_territory_state
+    description: >
+      Bridge table representing geographic coverage relationships
+      between territories and states.
+      Grain is one territory and state combination.
+
+    columns:
+      - name: territory_id
+        description: Foreign key to the territory dimension.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_territory')
+                field: territory_id
+
+      - name: state_code
+        description: Two-character state code covered by the territory.
+        data_tests:
+          - not_null
