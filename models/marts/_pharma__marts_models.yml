@@ -191,3 +191,114 @@ models:
         description: Indicates whether this is the current historical version.
         data_tests:
           - not_null
+
+  - name: dim_date
+    description: >
+      Calendar dimension covering 2025 through 2030 with Gregorian
+      calendar attributes and ISO week conventions.
+      Grain is one row per calendar day.
+
+    columns:
+      - name: date_key
+        description: Integer date identifier in YYYYMMDD format.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: full_date
+        description: Calendar date.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: calendar_year
+        description: Gregorian calendar year.
+        data_tests:
+          - not_null
+
+      - name: calendar_quarter
+        description: Calendar quarter from 1 to 4.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+
+      - name: month_number
+        description: Calendar month from 1 to 12.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+
+      - name: month_name
+        description: Abbreviated calendar month name.
+        data_tests:
+          - not_null
+
+      - name: iso_week_number
+        description: ISO week number from 1 to 53.
+        data_tests:
+          - not_null
+
+      - name: iso_week_year
+        description: Year associated with the ISO week.
+        data_tests:
+          - not_null
+
+      - name: day_of_month
+        description: Day number within the calendar month.
+        data_tests:
+          - not_null
+
+      - name: day_of_week
+        description: ISO weekday number with Monday as 1 and Sunday as 7.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
+                quote: false
+
+      - name: day_name
+        description: Abbreviated weekday name.
+        data_tests:
+          - not_null
+
+      - name: day_of_year
+        description: Sequential day number within the calendar year.
+        data_tests:
+          - not_null
+
+      - name: year_month
+        description: Calendar year and month in YYYY-MM format.
+        data_tests:
+          - not_null
+
+      - name: month_start_date
+        description: First calendar date of the month.
+        data_tests:
+          - not_null
+
+      - name: month_end_date
+        description: Last calendar date of the month.
+        data_tests:
+          - not_null
+
+      - name: is_weekend
+        description: Indicates Saturday or Sunday.
+        data_tests:
+          - not_null
+
+      - name: is_month_start
+        description: Indicates the first day of a calendar month.
+        data_tests:
+          - not_null
+
+      - name: is_month_end
+        description: Indicates the last day of a calendar month.
+        data_tests:
+          - not_null
