@@ -719,3 +719,35 @@ FROM dbt_test__audit.assert_sample_rep_hire_month_consistency;
 -- ============================================================
 -- END OF FINAL VALIDATION
 -- ============================================================
+-- ============================================================
+-- 11. INCREMENTAL INGESTION AND IDEMPOTENCY VALIDATION
+-- ============================================================
+--
+-- Validation procedure:
+-- Re-executed june_2026_ingestion.sql after successful
+-- ingestion of all six months of source data.
+--
+-- Observed result:
+-- Number of files processed: 0
+--
+-- Snowflake COPY INTO skipped previously loaded files
+-- using its internal file load metadata.
+--
+-- Result: PASS
+--
+-- Architecture:
+-- RAW: Incremental file-based ingestion
+-- STAGING: Views
+-- INTERMEDIATE: Views
+-- MARTS: Full table rebuild
+--
+-- Limitations:
+-- File-level deduplication depends on Snowflake load
+-- metadata retention and COPY INTO configuration.
+--
+-- This does not guarantee business-key-level idempotency.
+--
+-- dbt incremental materialization and automated workflow
+-- orchestration are outside the current project scope.
+--
+-- ============================================================
