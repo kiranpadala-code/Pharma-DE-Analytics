@@ -1,4 +1,3 @@
-
 -- ============================================================
 -- PHARMA-DE-ANALYTICS
 -- FINAL END-TO-END DATA VALIDATION
@@ -18,10 +17,10 @@
 -- Total executed nodes: 574
 -- ============================================================
 
-USE ROLE PHARMA_DEV;
-USE WAREHOUSE PHARMA_WH;
-USE DATABASE PHARMA_DB;
-USE SCHEMA MARTS;
+USE ROLE pharma_dev;
+USE WAREHOUSE pharma_wh;
+USE DATABASE pharma_db;
+USE SCHEMA marts;
 
 
 -- ============================================================
@@ -43,7 +42,7 @@ SELECT
     COUNT(DISTINCT account_sk) AS distinct_keys,
     COUNT_IF(is_current) AS current_versions,
     COUNT_IF(NOT is_current) AS historical_versions
-FROM MARTS.DIM_ACCOUNT
+FROM marts.dim_account
 
 UNION ALL
 
@@ -54,7 +53,7 @@ SELECT
     COUNT(DISTINCT hcp_sk),
     COUNT_IF(is_current),
     COUNT_IF(NOT is_current)
-FROM MARTS.DIM_HCP;
+FROM marts.dim_hcp;
 
 
 -- ============================================================
@@ -70,7 +69,7 @@ SELECT
     'ACCOUNT' AS dimension,
     account_id AS entity_id,
     COUNT_IF(is_current) AS current_versions
-FROM MARTS.DIM_ACCOUNT
+FROM marts.dim_account
 GROUP BY account_id
 HAVING COALESCE(COUNT_IF(is_current), 0) <> 1
 
@@ -80,7 +79,7 @@ SELECT
     'HCP',
     hcp_id,
     COUNT_IF(is_current)
-FROM MARTS.DIM_HCP
+FROM marts.dim_hcp
 GROUP BY hcp_id
 HAVING COALESCE(COUNT_IF(is_current), 0) <> 1;
 
@@ -112,7 +111,7 @@ WITH dimension_history AS (
         valid_from,
         valid_to,
         is_current
-    FROM MARTS.DIM_ACCOUNT
+    FROM marts.dim_account
 
     UNION ALL
 
@@ -123,7 +122,7 @@ WITH dimension_history AS (
         valid_from,
         valid_to,
         is_current
-    FROM MARTS.DIM_HCP
+    FROM marts.dim_hcp
 
 ),
 
@@ -179,7 +178,7 @@ SELECT
     COUNT(*) AS total_records,
     COUNT(DISTINCT call_id) AS distinct_ids,
     COUNT(*) - COUNT(DISTINCT call_id) AS difference
-FROM MARTS.FCT_CALLS
+FROM marts.fct_calls
 
 UNION ALL
 
@@ -188,7 +187,7 @@ SELECT
     COUNT(*),
     COUNT(DISTINCT sample_id),
     COUNT(*) - COUNT(DISTINCT sample_id)
-FROM MARTS.FCT_SAMPLES
+FROM marts.fct_samples
 
 UNION ALL
 
@@ -197,7 +196,7 @@ SELECT
     COUNT(*),
     COUNT(DISTINCT rx_id),
     COUNT(*) - COUNT(DISTINCT rx_id)
-FROM MARTS.FCT_XPONENT;
+FROM marts.fct_xponent;
 
 
 -- ============================================================
@@ -219,43 +218,43 @@ WITH reconciliation AS (
 
     SELECT
         'TRX_COUNT' AS measure,
-        (SELECT SUM(trx_count) FROM RAW.XPONENT) AS raw_total,
-        (SELECT SUM(trx_count) FROM MARTS.FCT_XPONENT) AS mart_total
+        (SELECT SUM(trx_count) FROM raw.xponent) AS raw_total,
+        (SELECT SUM(trx_count) FROM marts.fct_xponent) AS mart_total
 
     UNION ALL
 
     SELECT
         'NRX_COUNT',
-        (SELECT SUM(nrx_count) FROM RAW.XPONENT),
-        (SELECT SUM(nrx_count) FROM MARTS.FCT_XPONENT)
+        (SELECT SUM(nrx_count) FROM raw.xponent),
+        (SELECT SUM(nrx_count) FROM marts.fct_xponent)
 
     UNION ALL
 
     SELECT
         'REFILL_COUNT',
-        (SELECT SUM(refill_count) FROM RAW.XPONENT),
-        (SELECT SUM(refill_count) FROM MARTS.FCT_XPONENT)
+        (SELECT SUM(refill_count) FROM raw.xponent),
+        (SELECT SUM(refill_count) FROM marts.fct_xponent)
 
     UNION ALL
 
     SELECT
         'MARKET_TRX',
-        (SELECT SUM(market_trx) FROM RAW.XPONENT),
-        (SELECT SUM(market_trx) FROM MARTS.FCT_XPONENT)
+        (SELECT SUM(market_trx) FROM raw.xponent),
+        (SELECT SUM(market_trx) FROM marts.fct_xponent)
 
     UNION ALL
 
     SELECT
         'QTY_DROPPED',
-        (SELECT SUM(qty_dropped) FROM RAW.SAMPLES),
-        (SELECT SUM(qty_dropped) FROM MARTS.FCT_SAMPLES)
+        (SELECT SUM(qty_dropped) FROM raw.samples),
+        (SELECT SUM(qty_dropped) FROM marts.fct_samples)
 
     UNION ALL
 
     SELECT
         'CALL_DURATION_MIN',
-        (SELECT SUM(call_duration_min) FROM RAW.CALLS_INTERACTIONS),
-        (SELECT SUM(call_duration_min) FROM MARTS.FCT_CALLS)
+        (SELECT SUM(call_duration_min) FROM raw.calls_interactions),
+        (SELECT SUM(call_duration_min) FROM marts.fct_calls)
 
 )
 
@@ -287,7 +286,7 @@ WITH raw_counts AS (
         'CALLS' AS dataset,
         load_month AS period,
         COUNT(*) AS row_count
-    FROM RAW.CALLS_INTERACTIONS
+    FROM raw.calls_interactions
     GROUP BY load_month
 
     UNION ALL
@@ -296,7 +295,7 @@ WITH raw_counts AS (
         'SAMPLES',
         load_month,
         COUNT(*)
-    FROM RAW.SAMPLES
+    FROM raw.samples
     GROUP BY load_month
 
     UNION ALL
@@ -305,7 +304,7 @@ WITH raw_counts AS (
         'XPONENT',
         load_month,
         COUNT(*)
-    FROM RAW.XPONENT
+    FROM raw.xponent
     GROUP BY load_month
 
 ),
@@ -316,7 +315,7 @@ mart_counts AS (
         'CALLS' AS dataset,
         TO_CHAR(call_date, 'YYYY-MM') AS period,
         COUNT(*) AS row_count
-    FROM MARTS.FCT_CALLS
+    FROM marts.fct_calls
     GROUP BY 2
 
     UNION ALL
@@ -325,7 +324,7 @@ mart_counts AS (
         'SAMPLES',
         TO_CHAR(sample_date, 'YYYY-MM'),
         COUNT(*)
-    FROM MARTS.FCT_SAMPLES
+    FROM marts.fct_samples
     GROUP BY 2
 
     UNION ALL
@@ -334,7 +333,7 @@ mart_counts AS (
         'XPONENT',
         TO_CHAR(period_month, 'YYYY-MM'),
         COUNT(*)
-    FROM MARTS.FCT_XPONENT
+    FROM marts.fct_xponent
     GROUP BY 2
 
 )
@@ -347,8 +346,9 @@ SELECT
     mart_count - raw_count AS difference
 FROM raw_counts AS r
 FULL OUTER JOIN mart_counts AS m
-    ON r.dataset = m.dataset
-    AND r.period = m.period
+    ON
+        r.dataset = m.dataset
+        AND r.period = m.period
 ORDER BY dataset, period;
 
 
@@ -366,7 +366,7 @@ SELECT
     call_id,
     product_id,
     COUNT(*) AS duplicate_count
-FROM MARTS.BRIDGE_CALL_PRODUCT
+FROM marts.bridge_call_product
 GROUP BY call_id, product_id
 HAVING COUNT(*) > 1;
 
@@ -381,7 +381,7 @@ SELECT
     territory_id,
     state_code,
     COUNT(*) AS duplicate_count
-FROM MARTS.BRIDGE_TERRITORY_STATE
+FROM marts.bridge_territory_state
 GROUP BY territory_id, state_code
 HAVING COUNT(*) > 1;
 
@@ -444,8 +444,9 @@ HAVING COUNT(*) > 1;
 SELECT
     table_schema,
     table_name
-FROM PHARMA_DB.INFORMATION_SCHEMA.TABLES
-WHERE table_schema = 'DBT_TEST__AUDIT'
+FROM pharma_db.information_schema.tables
+WHERE
+    table_schema = 'DBT_TEST__AUDIT'
     AND (
         table_name ILIKE '%HIRE_DATE_CONSISTENCY%'
         OR table_name ILIKE '%HIRE_MONTH_CONSISTENCY%'
@@ -466,33 +467,33 @@ ORDER BY table_name;
 SELECT
     'ROSTER' AS dataset,
     COUNT(*) AS failure_count
-FROM DBT_TEST__AUDIT.ASSERT_ROSTER_HIRE_DATE_CONSISTENCY
+FROM dbt_test__audit.assert_roster_hire_date_consistency
 
 UNION ALL
 
 SELECT
     'CALLS',
     COUNT(*)
-FROM DBT_TEST__AUDIT.ASSERT_CALL_REP_HIRE_DATE_CONSISTENCY
+FROM dbt_test__audit.assert_call_rep_hire_date_consistency
 
 UNION ALL
 
 SELECT
     'SAMPLES',
     COUNT(*)
-FROM DBT_TEST__AUDIT.ASSERT_SAMPLE_REP_HIRE_DATE_CONSISTENCY;
+FROM dbt_test__audit.assert_sample_rep_hire_date_consistency;
 
 
 -- 8.3 Inspect actual warning-level failure records
 
 SELECT *
-FROM DBT_TEST__AUDIT.ASSERT_ROSTER_HIRE_DATE_CONSISTENCY;
+FROM dbt_test__audit.assert_roster_hire_date_consistency;
 
 SELECT *
-FROM DBT_TEST__AUDIT.ASSERT_CALL_REP_HIRE_DATE_CONSISTENCY;
+FROM dbt_test__audit.assert_call_rep_hire_date_consistency;
 
 SELECT *
-FROM DBT_TEST__AUDIT.ASSERT_SAMPLE_REP_HIRE_DATE_CONSISTENCY;
+FROM dbt_test__audit.assert_sample_rep_hire_date_consistency;
 
 
 -- 8.4 Classify warning-level violations
@@ -517,7 +518,7 @@ WITH violations AS (
         rep_id,
         snapshot_month AS reference_date,
         hire_date
-    FROM DBT_TEST__AUDIT.ASSERT_ROSTER_HIRE_DATE_CONSISTENCY
+    FROM dbt_test__audit.assert_roster_hire_date_consistency
 
     UNION ALL
 
@@ -526,7 +527,7 @@ WITH violations AS (
         rep_id,
         call_date,
         hire_date
-    FROM DBT_TEST__AUDIT.ASSERT_CALL_REP_HIRE_DATE_CONSISTENCY
+    FROM dbt_test__audit.assert_call_rep_hire_date_consistency
 
     UNION ALL
 
@@ -535,7 +536,7 @@ WITH violations AS (
         rep_id,
         sample_date,
         hire_date
-    FROM DBT_TEST__AUDIT.ASSERT_SAMPLE_REP_HIRE_DATE_CONSISTENCY
+    FROM dbt_test__audit.assert_sample_rep_hire_date_consistency
 
 ),
 
@@ -544,10 +545,12 @@ classified AS (
     SELECT
         *,
         CASE
-            WHEN DATE_TRUNC('MONTH', reference_date)
+            WHEN
+                DATE_TRUNC('MONTH', reference_date)
                 = DATE_TRUNC('MONTH', hire_date)
                 THEN 'SAME_MONTH'
-            WHEN DATE_TRUNC('MONTH', reference_date)
+            WHEN
+                DATE_TRUNC('MONTH', reference_date)
                 < DATE_TRUNC('MONTH', hire_date)
                 THEN 'EARLIER_MONTH'
             ELSE 'OTHER'
@@ -576,21 +579,21 @@ ORDER BY dataset, violation_type;
 SELECT
     'ROSTER' AS dataset,
     COUNT(*) AS failure_count
-FROM DBT_TEST__AUDIT.ASSERT_ROSTER_HIRE_MONTH_CONSISTENCY
+FROM dbt_test__audit.assert_roster_hire_month_consistency
 
 UNION ALL
 
 SELECT
     'CALLS',
     COUNT(*)
-FROM DBT_TEST__AUDIT.ASSERT_CALL_REP_HIRE_MONTH_CONSISTENCY
+FROM dbt_test__audit.assert_call_rep_hire_month_consistency
 
 UNION ALL
 
 SELECT
     'SAMPLES',
     COUNT(*)
-FROM DBT_TEST__AUDIT.ASSERT_SAMPLE_REP_HIRE_MONTH_CONSISTENCY;
+FROM dbt_test__audit.assert_sample_rep_hire_month_consistency;
 
 
 -- ============================================================
