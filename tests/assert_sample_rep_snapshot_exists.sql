@@ -1,3 +1,4 @@
+{{ config(severity='error') }}
 WITH samples AS (
 
     SELECT *

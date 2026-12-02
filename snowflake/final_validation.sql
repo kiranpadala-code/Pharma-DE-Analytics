@@ -1,24 +1,27 @@
+
 -- ============================================================
--- Pharma-DE-Analytics
--- Final End-to-End Data Validation
+-- PHARMA-DE-ANALYTICS
+-- FINAL END-TO-END DATA VALIDATION
 -- Data period: January - June 2026
 --
 -- Objective:
 -- Validate dimensional integrity, SCD2 history, fact grain,
--- business measures, monthly reconciliation and bridge tables.
+-- business measures, monthly reconciliation, bridge tables
+-- and hire-date business rules.
 --
--- Final dbt test result:
--- PASS = 540
--- WARN = 3
--- ERROR = 0
--- SKIP = 0
--- TOTAL = 543
+-- Final dbt Fusion build results:
+-- Models built: 28
+-- Tests passed: 543
+-- Tests warned: 3
+-- Tests failed: 0
+-- Total tests: 546
+-- Total executed nodes: 574
 -- ============================================================
 
-USE ROLE pharma_dev;
-USE WAREHOUSE pharma_wh;
-USE DATABASE pharma_db;
-USE SCHEMA marts;
+USE ROLE PHARMA_DEV;
+USE WAREHOUSE PHARMA_WH;
+USE DATABASE PHARMA_DB;
+USE SCHEMA MARTS;
 
 
 -- ============================================================
@@ -40,7 +43,7 @@ SELECT
     COUNT(DISTINCT account_sk) AS distinct_keys,
     COUNT_IF(is_current) AS current_versions,
     COUNT_IF(NOT is_current) AS historical_versions
-FROM marts.dim_account
+FROM MARTS.DIM_ACCOUNT
 
 UNION ALL
 
@@ -51,7 +54,7 @@ SELECT
     COUNT(DISTINCT hcp_sk),
     COUNT_IF(is_current),
     COUNT_IF(NOT is_current)
-FROM marts.dim_hcp;
+FROM MARTS.DIM_HCP;
 
 
 -- ============================================================
@@ -67,7 +70,7 @@ SELECT
     'ACCOUNT' AS dimension,
     account_id AS entity_id,
     COUNT_IF(is_current) AS current_versions
-FROM marts.dim_account
+FROM MARTS.DIM_ACCOUNT
 GROUP BY account_id
 HAVING COALESCE(COUNT_IF(is_current), 0) <> 1
 
@@ -77,7 +80,7 @@ SELECT
     'HCP',
     hcp_id,
     COUNT_IF(is_current)
-FROM marts.dim_hcp
+FROM MARTS.DIM_HCP
 GROUP BY hcp_id
 HAVING COALESCE(COUNT_IF(is_current), 0) <> 1;
 
@@ -109,7 +112,7 @@ WITH dimension_history AS (
         valid_from,
         valid_to,
         is_current
-    FROM marts.dim_account
+    FROM MARTS.DIM_ACCOUNT
 
     UNION ALL
 
@@ -120,7 +123,7 @@ WITH dimension_history AS (
         valid_from,
         valid_to,
         is_current
-    FROM marts.dim_hcp
+    FROM MARTS.DIM_HCP
 
 ),
 
@@ -176,7 +179,7 @@ SELECT
     COUNT(*) AS total_records,
     COUNT(DISTINCT call_id) AS distinct_ids,
     COUNT(*) - COUNT(DISTINCT call_id) AS difference
-FROM marts.fct_calls
+FROM MARTS.FCT_CALLS
 
 UNION ALL
 
@@ -185,7 +188,7 @@ SELECT
     COUNT(*),
     COUNT(DISTINCT sample_id),
     COUNT(*) - COUNT(DISTINCT sample_id)
-FROM marts.fct_samples
+FROM MARTS.FCT_SAMPLES
 
 UNION ALL
 
@@ -194,63 +197,65 @@ SELECT
     COUNT(*),
     COUNT(DISTINCT rx_id),
     COUNT(*) - COUNT(DISTINCT rx_id)
-FROM marts.fct_xponent;
+FROM MARTS.FCT_XPONENT;
 
 
 -- ============================================================
 -- 5. RAW-TO-MARTS BUSINESS MEASURE RECONCILIATION
 -- ============================================================
--- Verify that transformations and joins preserve source
--- numerical measures without unintended aggregation,
--- duplication or loss.
+-- Compare aggregate numerical measures between RAW and MARTS
+-- to detect unintended changes during transformations.
 --
 -- Expected: Zero difference across all six measures
 -- Result: PASS
 --
 -- MARKET_TRX is reconciled for technical integrity only.
 -- Its business-level additivity depends on its source grain.
+--
+-- Aggregate equality does not independently establish
+-- row-level equality.
 
 WITH reconciliation AS (
 
     SELECT
         'TRX_COUNT' AS measure,
-        (SELECT SUM(trx_count) FROM raw.xponent) AS raw_total,
-        (SELECT SUM(trx_count) FROM marts.fct_xponent) AS mart_total
+        (SELECT SUM(trx_count) FROM RAW.XPONENT) AS raw_total,
+        (SELECT SUM(trx_count) FROM MARTS.FCT_XPONENT) AS mart_total
 
     UNION ALL
 
     SELECT
         'NRX_COUNT',
-        (SELECT SUM(nrx_count) FROM raw.xponent),
-        (SELECT SUM(nrx_count) FROM marts.fct_xponent)
+        (SELECT SUM(nrx_count) FROM RAW.XPONENT),
+        (SELECT SUM(nrx_count) FROM MARTS.FCT_XPONENT)
 
     UNION ALL
 
     SELECT
         'REFILL_COUNT',
-        (SELECT SUM(refill_count) FROM raw.xponent),
-        (SELECT SUM(refill_count) FROM marts.fct_xponent)
+        (SELECT SUM(refill_count) FROM RAW.XPONENT),
+        (SELECT SUM(refill_count) FROM MARTS.FCT_XPONENT)
 
     UNION ALL
 
     SELECT
         'MARKET_TRX',
-        (SELECT SUM(market_trx) FROM raw.xponent),
-        (SELECT SUM(market_trx) FROM marts.fct_xponent)
+        (SELECT SUM(market_trx) FROM RAW.XPONENT),
+        (SELECT SUM(market_trx) FROM MARTS.FCT_XPONENT)
 
     UNION ALL
 
     SELECT
         'QTY_DROPPED',
-        (SELECT SUM(qty_dropped) FROM raw.samples),
-        (SELECT SUM(qty_dropped) FROM marts.fct_samples)
+        (SELECT SUM(qty_dropped) FROM RAW.SAMPLES),
+        (SELECT SUM(qty_dropped) FROM MARTS.FCT_SAMPLES)
 
     UNION ALL
 
     SELECT
         'CALL_DURATION_MIN',
-        (SELECT SUM(call_duration_min) FROM raw.calls_interactions),
-        (SELECT SUM(call_duration_min) FROM marts.fct_calls)
+        (SELECT SUM(call_duration_min) FROM RAW.CALLS_INTERACTIONS),
+        (SELECT SUM(call_duration_min) FROM MARTS.FCT_CALLS)
 
 )
 
@@ -267,8 +272,8 @@ FROM reconciliation;
 -- ============================================================
 -- Compare RAW and MARTS record counts at monthly grain.
 --
--- FULL OUTER JOIN ensures that periods missing from either
--- RAW or MARTS are also identified.
+-- FULL OUTER JOIN identifies periods missing from either
+-- RAW or MARTS.
 --
 -- Expected:
 -- 18 rows (3 fact tables x 6 months)
@@ -282,7 +287,7 @@ WITH raw_counts AS (
         'CALLS' AS dataset,
         load_month AS period,
         COUNT(*) AS row_count
-    FROM raw.calls_interactions
+    FROM RAW.CALLS_INTERACTIONS
     GROUP BY load_month
 
     UNION ALL
@@ -291,7 +296,7 @@ WITH raw_counts AS (
         'SAMPLES',
         load_month,
         COUNT(*)
-    FROM raw.samples
+    FROM RAW.SAMPLES
     GROUP BY load_month
 
     UNION ALL
@@ -300,7 +305,7 @@ WITH raw_counts AS (
         'XPONENT',
         load_month,
         COUNT(*)
-    FROM raw.xponent
+    FROM RAW.XPONENT
     GROUP BY load_month
 
 ),
@@ -311,7 +316,7 @@ mart_counts AS (
         'CALLS' AS dataset,
         TO_CHAR(call_date, 'YYYY-MM') AS period,
         COUNT(*) AS row_count
-    FROM marts.fct_calls
+    FROM MARTS.FCT_CALLS
     GROUP BY 2
 
     UNION ALL
@@ -320,7 +325,7 @@ mart_counts AS (
         'SAMPLES',
         TO_CHAR(sample_date, 'YYYY-MM'),
         COUNT(*)
-    FROM marts.fct_samples
+    FROM MARTS.FCT_SAMPLES
     GROUP BY 2
 
     UNION ALL
@@ -329,7 +334,7 @@ mart_counts AS (
         'XPONENT',
         TO_CHAR(period_month, 'YYYY-MM'),
         COUNT(*)
-    FROM marts.fct_xponent
+    FROM MARTS.FCT_XPONENT
     GROUP BY 2
 
 )
@@ -342,9 +347,8 @@ SELECT
     mart_count - raw_count AS difference
 FROM raw_counts AS r
 FULL OUTER JOIN mart_counts AS m
-    ON
-        r.dataset = m.dataset
-        AND r.period = m.period
+    ON r.dataset = m.dataset
+    AND r.period = m.period
 ORDER BY dataset, period;
 
 
@@ -362,7 +366,7 @@ SELECT
     call_id,
     product_id,
     COUNT(*) AS duplicate_count
-FROM marts.bridge_call_product
+FROM MARTS.BRIDGE_CALL_PRODUCT
 GROUP BY call_id, product_id
 HAVING COUNT(*) > 1;
 
@@ -377,55 +381,337 @@ SELECT
     territory_id,
     state_code,
     COUNT(*) AS duplicate_count
-FROM marts.bridge_territory_state
+FROM MARTS.BRIDGE_TERRITORY_STATE
 GROUP BY territory_id, state_code
 HAVING COUNT(*) > 1;
 
 
 -- ============================================================
--- FINAL VALIDATION SUMMARY
+-- 8. HIRE-DATE DATA QUALITY AUDIT
 -- ============================================================
 --
--- Source files ingested: 36
--- RAW tables: 9
+-- Background:
+-- Synthetic source data contains representatives whose
+-- roster snapshot dates or activity dates precede their
+-- actual hire dates.
 --
--- dbt models:
---   STAGING:      9
---   INTERMEDIATE: 8
---   MARTS:       11
---   TOTAL:       28
+-- These source discrepancies were retained to demonstrate
+-- data quality monitoring, RCA and severity-based handling.
 --
--- Manual validation:
+-- Simulated business exception policy:
+--
+-- PASS:
+-- Reference date is on or after hire date.
+--
+-- WARN:
+-- Reference date precedes hire date but falls within
+-- the same calendar month.
+--
+-- ERROR:
+-- Reference date falls in a calendar month preceding
+-- the representative's hire month.
+--
+-- For roster, the reference date is snapshot_month.
+-- For calls, the reference date is call_date.
+-- For samples, the reference date is sample_date.
+--
+-- Warning-level tests:
+--   assert_roster_hire_date_consistency
+--   assert_call_rep_hire_date_consistency
+--   assert_sample_rep_hire_date_consistency
+--
+-- Error-level tests:
+--   assert_roster_hire_month_consistency
+--   assert_call_rep_hire_month_consistency
+--   assert_sample_rep_hire_month_consistency
+--
+-- Complementary temporal referential integrity tests:
+--   assert_call_rep_snapshot_exists
+--   assert_sample_rep_snapshot_exists
+--
+-- The snapshot existence tests detect missing same-month
+-- roster records using LEFT JOIN on rep_id and snapshot_month.
+-- This prevents missing roster records from silently escaping
+-- validation through the hire-date tests' INNER JOIN.
+--
+-- All six hire-date tests use store_failures=true.
+-- Failure records are persisted in DBT_TEST__AUDIT.
+-- ============================================================
+
+
+-- 8.1 Locate hire-date and hire-month audit tables
+
+SELECT
+    table_schema,
+    table_name
+FROM PHARMA_DB.INFORMATION_SCHEMA.TABLES
+WHERE table_schema = 'DBT_TEST__AUDIT'
+    AND (
+        table_name ILIKE '%HIRE_DATE_CONSISTENCY%'
+        OR table_name ILIKE '%HIRE_MONTH_CONSISTENCY%'
+    )
+ORDER BY table_name;
+
+
+-- 8.2 Warning-level failure counts
+--
+-- Observed six-month results:
+-- ROSTER:   3
+-- CALLS:   30
+-- SAMPLES:  3
+-- TOTAL:   36
+--
+-- Result: Accepted under simulated business tolerance
+
+SELECT
+    'ROSTER' AS dataset,
+    COUNT(*) AS failure_count
+FROM DBT_TEST__AUDIT.ASSERT_ROSTER_HIRE_DATE_CONSISTENCY
+
+UNION ALL
+
+SELECT
+    'CALLS',
+    COUNT(*)
+FROM DBT_TEST__AUDIT.ASSERT_CALL_REP_HIRE_DATE_CONSISTENCY
+
+UNION ALL
+
+SELECT
+    'SAMPLES',
+    COUNT(*)
+FROM DBT_TEST__AUDIT.ASSERT_SAMPLE_REP_HIRE_DATE_CONSISTENCY;
+
+
+-- 8.3 Inspect actual warning-level failure records
+
+SELECT *
+FROM DBT_TEST__AUDIT.ASSERT_ROSTER_HIRE_DATE_CONSISTENCY;
+
+SELECT *
+FROM DBT_TEST__AUDIT.ASSERT_CALL_REP_HIRE_DATE_CONSISTENCY;
+
+SELECT *
+FROM DBT_TEST__AUDIT.ASSERT_SAMPLE_REP_HIRE_DATE_CONSISTENCY;
+
+
+-- 8.4 Classify warning-level violations
+--
+-- Observed results:
+--
+-- DATASET | TYPE       | FAILURES | REPS | MAX DAYS
+-- CALLS   | SAME_MONTH | 30       | 3    | 23
+-- ROSTER  | SAME_MONTH | 3        | 3    | 27
+-- SAMPLES | SAME_MONTH | 3        | 2    | 9
+--
+-- Affected representative counts are dataset-specific
+-- and must not be summed as globally distinct reps.
+--
+-- This classification was originally performed before
+-- splitting the hire-date tests by severity.
+
+WITH violations AS (
+
+    SELECT
+        'ROSTER' AS dataset,
+        rep_id,
+        snapshot_month AS reference_date,
+        hire_date
+    FROM DBT_TEST__AUDIT.ASSERT_ROSTER_HIRE_DATE_CONSISTENCY
+
+    UNION ALL
+
+    SELECT
+        'CALLS',
+        rep_id,
+        call_date,
+        hire_date
+    FROM DBT_TEST__AUDIT.ASSERT_CALL_REP_HIRE_DATE_CONSISTENCY
+
+    UNION ALL
+
+    SELECT
+        'SAMPLES',
+        rep_id,
+        sample_date,
+        hire_date
+    FROM DBT_TEST__AUDIT.ASSERT_SAMPLE_REP_HIRE_DATE_CONSISTENCY
+
+),
+
+classified AS (
+
+    SELECT
+        *,
+        CASE
+            WHEN DATE_TRUNC('MONTH', reference_date)
+                = DATE_TRUNC('MONTH', hire_date)
+                THEN 'SAME_MONTH'
+            WHEN DATE_TRUNC('MONTH', reference_date)
+                < DATE_TRUNC('MONTH', hire_date)
+                THEN 'EARLIER_MONTH'
+            ELSE 'OTHER'
+        END AS violation_type
+    FROM violations
+
+)
+
+SELECT
+    dataset,
+    violation_type,
+    COUNT(*) AS failure_count,
+    COUNT(DISTINCT rep_id) AS affected_reps,
+    MAX(DATEDIFF('DAY', reference_date, hire_date))
+        AS max_days_before_hire
+FROM classified
+GROUP BY dataset, violation_type
+ORDER BY dataset, violation_type;
+
+
+-- 8.5 Error-level failure counts
+--
+-- Expected: Zero failures across all three tests
+-- dbt test result: PASS for all three
+
+SELECT
+    'ROSTER' AS dataset,
+    COUNT(*) AS failure_count
+FROM DBT_TEST__AUDIT.ASSERT_ROSTER_HIRE_MONTH_CONSISTENCY
+
+UNION ALL
+
+SELECT
+    'CALLS',
+    COUNT(*)
+FROM DBT_TEST__AUDIT.ASSERT_CALL_REP_HIRE_MONTH_CONSISTENCY
+
+UNION ALL
+
+SELECT
+    'SAMPLES',
+    COUNT(*)
+FROM DBT_TEST__AUDIT.ASSERT_SAMPLE_REP_HIRE_MONTH_CONSISTENCY;
+
+
+-- ============================================================
+-- 9. FINAL DBT FUSION EXECUTION SUMMARY
+-- ============================================================
+--
+-- Execution engine: dbt Fusion
+-- CLI: dbtf
+-- Version at validation: 2.0.14
+--
+-- Targeted validation command:
+--
+-- dbtf test --select "*hire_date_consistency"
+--     "*hire_month_consistency" "*rep_snapshot_exists"
+--
+-- Targeted execution results:
+--   PASS:  5
+--   WARN:  3
+--   ERROR: 0
+--   TOTAL: 8
+--
+-- Final complete build command:
+--
+-- dbtf build
+--
+-- Final execution results:
+--   SUCCESS: 571
+--   WARN:      3
+--   ERROR:     0
+--   SKIP:      0
+--   TOTAL:   574
+--
+-- Breakdown:
+--   Successfully built models: 28
+--   Passed tests:             543
+--   Warning tests:              3
+--   Total tests:              546
+--
+-- SUCCESS = 28 models + 543 passed tests = 571
+--
+-- Test count increased from 543 to 546 after introducing
+-- three error-level hire-month consistency tests.
+-- ============================================================
+
+
+-- ============================================================
+-- 10. FINAL PROJECT VALIDATION SUMMARY
+-- ============================================================
+--
+-- DATA INGESTION
+--   Data period: January - June 2026
+--   Source CSV files: 36
+--   RAW tables: 9
+--
+-- DBT MODELS
+--   STAGING:       9
+--   INTERMEDIATE:  8
+--   MARTS:        11
+--   TOTAL:        28
+--
+-- MANUAL VALIDATION
 --   Dimension aggregate reconciliation: PASS
 --   SCD2 current version uniqueness:     PASS
 --   SCD2 validity period continuity:     PASS
 --   Fact grain and uniqueness:           PASS
 --   Business measure reconciliation:    PASS
---   Monthly fact reconciliation:         PASS
---   Bridge composite uniqueness:         PASS
+--   Monthly fact reconciliation:        PASS
+--   Bridge composite uniqueness:        PASS
 --
--- Automated validation (dbt test):
---   PASS:  540
---   WARN:    3
---   ERROR:   0
---   SKIP:    0
---   TOTAL: 543
+-- AUTOMATED VALIDATION
+--   Passed tests: 543
+--   Warning tests: 3
+--   Failed tests: 0
+--   Skipped tests: 0
+--   Total tests: 546
 --
--- Known warning-level tests:
---   assert_roster_hire_date_consistency
---   assert_call_rep_hire_date_consistency
---   assert_sample_rep_hire_date_consistency
+-- ACCEPTED DATA QUALITY EXCEPTIONS
+--   Roster hire-date violations: 3
+--   Call hire-date violations: 30
+--   Sample hire-date violations: 3
+--   Total warning records: 36
 --
--- Outstanding technical debt:
---   Restrict hire-date warning tolerance to violations
---   occurring within the same calendar month.
---   Earlier-month violations should generate errors.
+--   All detected hire-date violations fall within the
+--   simulated same-calendar-month tolerance policy.
 --
--- Related validation scripts:
+--   Earlier-month hire-date violations are configured
+--   as error-level tests and all three tests passed.
+--
+-- TECHNICAL DEBT RESOLUTION
+--   Previous implementation treated all detected hire-date
+--   violations as warnings.
+--
+--   Updated implementation separates same-month warnings
+--   from earlier-month errors.
+--
+--   Existing temporal snapshot existence tests complement
+--   the hire-date validation.
+--
+--   Status: RESOLVED
+--
+-- KNOWN LIMITATIONS
+--   1. Warning-level source discrepancies are retained
+--      in downstream analytics models.
+--
+--   2. Same-month hire-date tolerance is a simulated
+--      business exception, not an industry-wide standard.
+--
+--   3. dbt audit tables retain the latest execution's
+--      failure records, not cumulative failure history.
+--
+--   4. Aggregate reconciliation does not independently
+--      establish row-level equality.
+--
+-- RELATED VALIDATION SCRIPTS
 --   february_2026_validation.sql
 --   march_2026_validation.sql
 --   may_2026_validation.sql
 --   june_2026_validation.sql
+--
+-- FINAL VALIDATION STATUS:
+--   COMPLETED WITH ACCEPTED WARNING-LEVEL EXCEPTIONS
 --
 -- ============================================================
 -- END OF FINAL VALIDATION

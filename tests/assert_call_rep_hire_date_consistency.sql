@@ -26,4 +26,7 @@ INNER JOIN roster
     ON
         calls.rep_id = roster.rep_id
         AND DATE_TRUNC('MONTH', calls.call_date) = roster.snapshot_month
-WHERE calls.call_date < roster.hire_date
+WHERE
+    calls.call_date < roster.hire_date
+    AND DATE_TRUNC('MONTH', calls.call_date)
+    = DATE_TRUNC('MONTH', roster.hire_date)

@@ -1,3 +1,4 @@
+{{ config(severity='error') }}
 WITH calls AS (
 
     SELECT *
