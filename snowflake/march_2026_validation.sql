@@ -2,7 +2,7 @@
 -- Pharma-DE-Analytics
 -- March 2026 Data Validation and Reconciliation
 -- ============================================================
-
+ 
 USE ROLE pharma_dev;
 USE WAREHOUSE pharma_wh;
 USE DATABASE pharma_db;
