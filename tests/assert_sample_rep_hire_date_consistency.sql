@@ -1,3 +1,7 @@
+{{ config(
+    severity='warn',
+    store_failures=true
+) }}
 WITH samples AS (
 
     SELECT *

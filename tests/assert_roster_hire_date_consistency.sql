@@ -1,3 +1,7 @@
+{{ config(
+    severity='warn',
+    store_failures=true
+) }}
 SELECT
     rep_id,
     rep_name,
